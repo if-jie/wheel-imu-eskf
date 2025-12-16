@@ -1,5 +1,5 @@
-#ifndef AWV_FUSION_UTILS_H
-#define AWV_FUSION_UTILS_H
+#ifndef WI_Fusion_UTILS_H
+#define WI_Fusion_UTILS_H
 
 #include <Eigen/Core>
 #include <Eigen/Geometry>
@@ -13,7 +13,7 @@
 #include "Sophus/se3.hpp"
 #include "Sophus/so3.hpp"
 
-namespace AWV_Fusion {
+namespace WI_Fusion {
 
 constexpr double degree2radians = M_PI / 180.;
 constexpr double radians2degree = 180. / M_PI;
@@ -85,6 +85,6 @@ inline void convert_enu_to_lla(const Eigen::Vector3d& init_lla,
                           point_lla->data()[2]);
 }
 
-}  // namespace AWV_Fusion
+}  // namespace WI_Fusion
 
-#endif  // AWV_FUSION_UTILS_H
+#endif  // WI_Fusion_UTILS_H

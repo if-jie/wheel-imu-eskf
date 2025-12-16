@@ -1,11 +1,11 @@
-#ifndef AWV_FUSION_ESKF_H
-#define AWV_FUSION_ESKF_H
+#ifndef WI_Fusion_ESKF_H
+#define WI_Fusion_ESKF_H
 
 #include <ros/ros.h>
 #include <vector>
 #include "../include/utils.h"
 
-namespace AWV_Fusion {
+namespace WI_Fusion {
 
 class ESKF {
  public:
@@ -44,6 +44,6 @@ class ESKF {
 
 using ESKFPtr = std::shared_ptr<ESKF>;
 
-}  // namespace AWV_Fusion
+}  // namespace WI_Fusion
 
-#endif  // AWV_FUSION_ESKF_H
+#endif  // WI_Fusion_ESKF_H

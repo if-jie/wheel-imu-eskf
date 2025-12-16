@@ -13,9 +13,9 @@
     <param name="topic_gnss_rover"     type="string" value="device/gnss_rover/fix"/>
     <param name="topic_odom"           type="string" value="/odom"/>
     
-    <node name="run_awv_fusion" pkg="awv_fusion" type="run_awv_fusion" output="screen" />
+    <node name="run_WI_Fusion" pkg="WI_Fusion" type="run_WI_Fusion" output="screen" />
 
     <node pkg="rviz" type="rviz" name="rviz" output="screen" 
-      args="-d $(find awv_fusion)/rviz/awv_fusion.rviz" required="true">
+      args="-d $(find WI_Fusion)/rviz/awv_fusion.rviz" required="true">
     </node>
 </launch>

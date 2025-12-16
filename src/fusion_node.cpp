@@ -1,6 +1,6 @@
 #include "../include/fusion_node.h"
 
-namespace AWV_Fusion {
+namespace WI_Fusion {
 
 ESKF_Fusion::ESKF_Fusion(ros::NodeHandle nh) {
   double acc_n, gyr_n, acc_w, gyr_w, odom_n, gnss_n;
@@ -286,4 +286,4 @@ void ESKF_Fusion::open_file(const std::string &filename, std::ofstream &file) {
   file.open(filename, std::ios::out | std::ios::trunc);
 }
 
-}  // namespace AWV_Fusion
+}  // namespace WI_Fusion

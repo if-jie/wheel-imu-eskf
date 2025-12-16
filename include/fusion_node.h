@@ -1,5 +1,5 @@
-#ifndef AWV_FUSION_ESKF_FUSION_H
-#define AWV_FUSION_ESKF_FUSION_H
+#ifndef WI_Fusion_ESKF_FUSION_H
+#define WI_Fusion_ESKF_FUSION_H
 
 #include <eigen_conversions/eigen_msg.h>
 #include <nav_msgs/Odometry.h>
@@ -14,7 +14,7 @@
 #include <string>
 #include "../include/eskf.h"
 
-namespace AWV_Fusion {
+namespace WI_Fusion {
 
 class ESKF_Fusion {
  public:
@@ -61,6 +61,6 @@ class ESKF_Fusion {
   std::ofstream file_odom_;
 };
 
-}  // namespace AWV_Fusion
+}  // namespace WI_Fusion
 
-#endif  // AWV_FUSION_ESKF_FUSION_H
+#endif  // WI_Fusion_ESKF_FUSION_H

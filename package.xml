@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 <package format="2">
-  <name>awv_fusion</name>
+  <name>WI_Fusion</name>
   <version>0.1.0</version>
-  <description>The awv_fusion package</description>
+  <description>The WI_Fusion package</description>
 
   <maintainer email="rick@connect.polyu.hk">rick</maintainer>
 

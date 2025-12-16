@@ -10,12 +10,12 @@ void sigintHandler(int sig) {
 }
 
 int main(int argc, char **argv) {
-  ros::init(argc, argv, "awv_fusion_node", ros::init_options::NoSigintHandler);
+  ros::init(argc, argv, "WI_Fusion_node", ros::init_options::NoSigintHandler);
   ros::NodeHandle nh;
 
   signal(SIGINT, sigintHandler);
 
-  AWV_Fusion::ESKF_Fusion fusion_node(nh);
+  WI_Fusion::ESKF_Fusion fusion_node(nh);
 
   // Loop until Ctrl+C is pressed
   while (keepRunning && ros::ok()) {

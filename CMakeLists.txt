@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.0.2)
-project(awv_fusion)
+project(WI_Fusion)
 
 add_compile_options(-std=c++17)
 find_package(catkin REQUIRED COMPONENTS
@@ -14,7 +14,7 @@ find_package(fmt PATHS "/usr/local/include/fmt" REQUIRED)
 
 catkin_package(
   INCLUDE_DIRS include
-  LIBRARIES awv_fusion
+  LIBRARIES WI_Fusion
   CATKIN_DEPENDS roscpp nav_msgs sensor_msgs tf eigen_conversions
 )
 
@@ -47,9 +47,9 @@ add_library(${PROJECT_NAME}
 file(GLOB SOURCES "src/*.cpp")
 
 # Add executable
-add_executable(run_awv_fusion ${SOURCES})
+add_executable(run_WI_Fusion ${SOURCES})
 
-target_link_libraries(run_awv_fusion
+target_link_libraries(run_WI_Fusion
   ${PROJECT_NAME}
   ${catkin_LIBRARIES}
   fmt::fmt

@@ -33,6 +33,6 @@ catkin_make -j
 ## Run
 Turn on a terminal, and run:
 ````
-roslaunch awv_fusion eskf.launch
+roslaunch WI_Fusion eskf.launch
 ````
 Turn another terminal to open rosbag file that you have

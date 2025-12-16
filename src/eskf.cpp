@@ -1,6 +1,6 @@
 #include "../include/eskf.h"
 
-namespace AWV_Fusion {
+namespace WI_Fusion {
 
 ESKF::ESKF(double acc_n, double gyro_n, double acc_w, double gyro_w,
            double odom_n, double gnss_n, Eigen::Vector3d p_I_GNSS) {
@@ -39,6 +39,7 @@ void ESKF::predict(IMUPtr last_imu_ptr, IMUPtr cur_imu_ptr) {
   // P V R
   Eigen::Vector3d acc_unbias = cur_imu_ptr->acc - last_state.acc_bias;
   Eigen::Vector3d gyr_unbias = cur_imu_ptr->gyro - last_state.gyro_bias;
+
   Eigen::Vector3d acc_nominal = last_state.R_W_I * acc_unbias + state_ptr_->g_W;//重力由Gnss
 
   state_ptr_->P_W_I =
@@ -54,12 +55,12 @@ void ESKF::predict(IMUPtr last_imu_ptr, IMUPtr cur_imu_ptr) {
   //[0    0       0    0    I     0]
   //[0    0       0    0    0     I]
 
-  Eigen::Matrix<double, 18, 18> Fx = Eigen::Matrix<double, 18, 18>::Identity();
+   Eigen::Matrix<double, 18, 18> Fx = Eigen::Matrix<double, 18, 18>::Identity();
   Fx.block<3, 3>(0, 3) = Eigen::Matrix3d::Identity() * dt;
   Fx.block<3, 3>(3, 6) =
       -state_ptr_->R_W_I.matrix() * SO3d::hat(acc_unbias) * dt;
   Fx.block<3, 3>(3, 9) = -state_ptr_->R_W_I.matrix() * dt;
-  // Fx.block<3, 3>(3, 15) = Eigen::Matrix3d::Identity() * dt;
+  Fx.block<3, 3>(3, 15) = Eigen::Matrix3d::Identity() * dt;
   Fx.block<3, 3>(6, 6) = SO3d::exp(-gyr_unbias * dt).matrix();
   Fx.block<3, 3>(6, 12) = -Eigen::Matrix3d::Identity() * dt;
 
@@ -137,74 +138,84 @@ bool ESKF::process_GNSS_Data(GNSSPtr gnss_data_ptr) {
   return true;
 }
 
+void ESKF::update_odom(ODOMPtr odom_data_ptr) {
+  Eigen::Vector3d &P_W_I = state_ptr_->P_W_I;
+  Eigen::Vector3d residual = odom_data_ptr->pose - P_W_I;
+  Eigen::Matrix<double, 3, 18> H;
+  H.setZero();
+  H.block<3, 3>(0, 0) = Eigen::Matrix3d::Identity();
+  Eigen::Matrix3d V = odom_noise_ * Eigen::Matrix3d::Identity();
+
+  // K = P * Ht * ( H * P * Ht + V).inverse();
+  // dx = K * (y - h(x))
+  // P = (I - KH) * P * (I - KH)t + K * V * Kt
+  const Eigen::MatrixXd &P = state_ptr_->cov;
+  const Eigen::MatrixXd K =
+      P * H.transpose() * (H * P * H.transpose() + V).inverse();
+  delta_x_ = K * residual;
+
+  const Eigen::MatrixXd I_KH =
+      Eigen::Matrix<double, 18, 18>::Identity() - K * H;
+  // state_ptr_->cov = I_KH * state_ptr_->cov;
+  //   ->  original version has a poor numerical stability, as its outcome is
+  //   not guaranteed to be symmetric nor positive definite, thus make it to be
+  //   a symmetric and positive Joseph form
+  state_ptr_->cov = I_KH * P * I_KH.transpose() + K * V * K.transpose();
+  state_update();
+}
+
+/*----------------------------------include-----------------------------------*/
 // void ESKF::update_odom(ODOMPtr odom_data_ptr) {
-//   Eigen::Vector3d &P_W_I = state_ptr_->P_W_I;
-//   Eigen::Vector3d residual = odom_data_ptr->pose - P_W_I;
-//   Eigen::Matrix<double, 3, 18> H;
-//   H.setZero();
-//   H.block<3, 3>(0, 0) = Eigen::Matrix3d::Identity();
+
+
+//   // wheel 给的是 body 系速度
+//   Eigen::Vector3d v_body = odom_data_ptr->linear_vel;
+//  // 预测的 body 系速度
+//   Eigen::Vector3d v_body_pred =
+//       state_ptr_->R_W_I.inverse() * state_ptr_->V_W_I;
+
+//   Eigen::Vector3d residual = v_body - v_body_pred;
+
+//   Eigen::Matrix<double, 3, 18> H = Eigen::Matrix<double,3,18>::Zero();
+
+//   // 对速度的偏导
+//   H.block<3,3>(0,3) = state_ptr_->R_W_I.inverse().matrix();
+
+//   // 对姿态误差的偏导（关键）
+//   H.block<3,3>(0,6) = -SO3d::hat(v_body_pred);
+
+//   H.block<3,3>(0,6) =
+//     - state_ptr_->R_W_I.inverse().matrix()
+//       * SO3d::hat(state_ptr_->V_W_I);
+
+
 //   Eigen::Matrix3d V = odom_noise_ * Eigen::Matrix3d::Identity();
 
-//   // K = P * Ht * ( H * P * Ht + V).inverse();
-//   // dx = K * (y - h(x))
-//   // P = (I - KH) * P * (I - KH)t + K * V * Kt
-//   const Eigen::MatrixXd &P = state_ptr_->cov;
-//   const Eigen::MatrixXd K =
+//   const Eigen::MatrixXd& P = state_ptr_->cov;
+//   Eigen::MatrixXd K =
 //       P * H.transpose() * (H * P * H.transpose() + V).inverse();
+
 //   delta_x_ = K * residual;
 
-//   const Eigen::MatrixXd I_KH =
-//       Eigen::Matrix<double, 18, 18>::Identity() - K * H;
-//   // state_ptr_->cov = I_KH * state_ptr_->cov;
-//   //   ->  original version has a poor numerical stability, as its outcome is
-//   //   not guaranteed to be symmetric nor positive definite, thus make it to be
-//   //   a symmetric and positive Joseph form
-//   state_ptr_->cov = I_KH * P * I_KH.transpose() + K * V * K.transpose();
+//   Eigen::MatrixXd I_KH =
+//       Eigen::Matrix<double,18,18>::Identity() - K * H;
+
+//   state_ptr_->cov = I_KH * P * I_KH.transpose()
+//                     + K * V * K.transpose();
+
 //   state_update();
 // }
 
 
-void ESKF::update_odom(ODOMPtr odom_data_ptr) {
+/*----------------------------------include-----------------------------------*/
 
 
-  // wheel 给的是 body 系速度
-  Eigen::Vector3d v_body = odom_data_ptr->linear_vel;
- // 预测的 body 系速度
-  Eigen::Vector3d v_body_pred =
-      state_ptr_->R_W_I.inverse() * state_ptr_->V_W_I;
-
-  Eigen::Vector3d residual = v_body - v_body_pred;
-
-  Eigen::Matrix<double, 3, 18> H = Eigen::Matrix<double,3,18>::Zero();
-
-  // 对速度的偏导
-  H.block<3,3>(0,3) = state_ptr_->R_W_I.inverse().matrix();
-
-  // 对姿态误差的偏导（关键）
-  H.block<3,3>(0,6) = -SO3d::hat(v_body_pred);
-
-  Eigen::Matrix3d V = odom_noise_ * Eigen::Matrix3d::Identity();
-
-  const Eigen::MatrixXd& P = state_ptr_->cov;
-  Eigen::MatrixXd K =
-      P * H.transpose() * (H * P * H.transpose() + V).inverse();
-
-  delta_x_ = K * residual;
-
-  Eigen::MatrixXd I_KH =
-      Eigen::Matrix<double,18,18>::Identity() - K * H;
-
-  state_ptr_->cov = I_KH * P * I_KH.transpose()
-                    + K * V * K.transpose();
-
-  state_update();
-}
 // void ESKF::update_odom(ODOMPtr odom_data_ptr) {
 //   Eigen::Vector3d vel_odom = odom_data_ptr->linear_vel;
 //   Eigen::Vector3d vel_world = state_ptr_->R_W_I * vel_odom;
 //   Eigen::Matrix<double, 3, 18> H;
 //   H.setZero();
-//   H.block<3, 3>(0, 0) = Eigen::Matrix3d::Identity();
+//   H.block<3, 3>(0, 3) = Eigen::Matrix3d::Identity();
 //   Eigen::Matrix3d V = odom_noise_ * Eigen::Matrix3d::Identity();
 
 //   // K = P * Ht * ( H * P * Ht + V).inverse();
@@ -219,8 +230,7 @@ void ESKF::update_odom(ODOMPtr odom_data_ptr) {
 //       Eigen::Matrix<double, 18, 18>::Identity() - K * H;
 //   // state_ptr_->cov = I_KH * state_ptr_->cov;
 //   //   ->  original version has a poor numerical stability, as its outcome is
-//   //   not guaranteed to be symmetric nor positive definite, thus make it to
-//   be
+//   //   not guaranteed to be symmetric nor positive definite, thus make it to be
 //       //   a symmetric and positive Joseph form
 //       state_ptr_->cov = I_KH * P * I_KH.transpose() + K * V * K.transpose();
 //   state_update();
@@ -258,7 +268,7 @@ void ESKF::state_update() {
   state_ptr_->acc_bias += delta_x_.block<3, 1>(9, 0);
   state_ptr_->gyro_bias += delta_x_.block<3, 1>(12, 0);
 
-  // state_ptr_->g_W += delta_x_.block<3, 1>(15, 0);
+  state_ptr_->g_W += delta_x_.block<3, 1>(15, 0);
   // update covariance and clear error state
   Eigen::Matrix<double, 18, 18> J = Eigen::Matrix<double, 18, 18>::Identity();
   J.block<3, 3>(6, 6) = Eigen::Matrix3d::Identity() -
@@ -322,4 +332,4 @@ bool ESKF::initialize() {
   return true;
 }
 
-}  // namespace AWV_Fusion
+}  // namespace WI_Fusion
